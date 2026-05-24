@@ -1,0 +1,25 @@
+# macOS / editor cruft
+.DS_Store
+._*
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Python venv (dev-time only — the schema itself is JSON)
+.venv/
+__pycache__/
+*.pyc
+
+# Legacy pre-canon scaffolding from absorbed template (will be cleaned in v0.2)
+.claude/
+build/
+docs/
+env/
+migrations/
+tasks/
+tests/stamps/
+tests/suites/
+tests/container/
+tests/scripts/
+tests/TESTS.md

@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""
+bin/conformance — Validate every live Element's rasa.json against the schema.
+
+Walks `~/rAI/rasa-os/elements/*/rasa.json` + the workspace tenant
+(`~/rAI/rasa-os/rasa.json`) and runs `bin/validate` against each.
+
+Used as the smoke test for schema changes — if the schema breaks any
+live Element, that Element either has real drift OR the schema is
+wrong. Either way, you want to know before tagging.
+
+Run from anywhere — finds the workspace root by walking up from this
+script's location.
+
+Exit:
+    0 if every Element validates; 1 if any fail.
+"""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+SCHEMA_DIR = Path(__file__).resolve().parent.parent
+SCRIPT_VALIDATE = SCHEMA_DIR / "bin" / "validate"
+
+# Walk up from schema/ to find the workspace root (the parent containing elements/).
+def find_workspace_root(start):
+    cur = start
+    while cur != cur.parent:
+        if (cur / "elements").is_dir() and (cur / "canon").is_dir():
+            return cur
+        cur = cur.parent
+    return None
+
+
+def main():
+    workspace = find_workspace_root(SCHEMA_DIR)
+    if workspace is None:
+        print("ERROR: could not locate workspace root from %s" % SCHEMA_DIR, file=sys.stderr)
+        sys.exit(2)
+
+    manifests = sorted((workspace / "elements").glob("*/rasa.json"))
+    # Also include the workspace tenant itself
+    tenant_manifest = workspace / "rasa.json"
+    if tenant_manifest.is_file():
+        manifests.insert(0, tenant_manifest)
+
+    if not manifests:
+        print("ERROR: no rasa.json files found under %s" % workspace, file=sys.stderr)
+        sys.exit(2)
+
+    print("bin/conformance — validating %d Element manifests against rasa.schema.v1.json" % len(manifests))
+    print("                  schema: %s" % SCHEMA_DIR.relative_to(workspace) if str(SCHEMA_DIR).startswith(str(workspace)) else SCHEMA_DIR)
+    print("                  workspace: %s" % workspace)
+    print("")
+
+    # Prefer venv python if it exists, else fall back to system python3
+    venv_python = SCHEMA_DIR / ".venv" / "bin" / "python3"
+    python_exe = str(venv_python) if venv_python.is_file() else sys.executable
+
+    result = subprocess.run(
+        [python_exe, str(SCRIPT_VALIDATE)] + [str(m) for m in manifests],
+    )
+    sys.exit(result.returncode)
+
+
+if __name__ == "__main__":
+    main()

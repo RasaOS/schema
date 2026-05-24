@@ -1,0 +1,344 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rasa-os.github.io/schema/rasa.schema.v1.json",
+  "title": "rasa.json — Connection Contract (v1)",
+  "description": "Machine-readable schema for the RasaOS Connection Contract. Derived from canon Spec §6 + ELEMENT_CONTRACT.md (canon v1.3.0). Every Element's rasa.json MUST validate against this schema. Schema version v1 is backwards-compatible across Element Contract versions 1.0.0, 1.1.0, 1.2.0, and 1.3.0 — newer contract_versions add fields, never remove them. Validator: schema/bin/validate (Python, uses jsonschema). Reference URL: https://rasa-os.github.io/schema/rasa.schema.v1.json — pinned in every Element's rasa.json#$schema field.",
+
+  "type": "object",
+  "required": ["$schema", "contract_version", "name", "version", "kind"],
+  "additionalProperties": false,
+
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri",
+      "description": "URL of this schema. By convention: https://rasa-os.github.io/schema/rasa.schema.v1.json"
+    },
+
+    "contract_version": {
+      "$ref": "#/$defs/SemVer",
+      "description": "Element Contract version this Element conforms to. Known: 1.0.0, 1.1.0, 1.2.0, 1.3.0 (current). Backwards-compatible — older declarations remain valid. Distinct from `version` (the Element's own semver)."
+    },
+
+    "name": {
+      "$ref": "#/$defs/ElementName",
+      "description": "Dotted logical name. First-party: rasa.<kind>.<identifier>. Singletons: exactly rasa.core or rasa.kernel. Customer tenants: <publisher>.tenant.<identifier>."
+    },
+
+    "version": {
+      "$ref": "#/$defs/SemVer",
+      "description": "This Element's own project semver. Independent of contract_version. Bump per ELEMENT_CONTRACT §10 (patch/minor/major rules)."
+    },
+
+    "kind": {
+      "$ref": "#/$defs/ElementKind",
+      "description": "One of exactly 8 (canon v1.3+). Adding a 9th is a canon-level event (re-opens Lock L-003)."
+    },
+
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Legacy or alternate names this Element answers to. Aids migration + discovery."
+    },
+
+    "description": {
+      "type": "string",
+      "description": "One paragraph: what this Element is, who uses it, why. No marketing voice (per Brand Kit + global CLAUDE.md tone rules)."
+    },
+
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "repo": {
+          "type": "string",
+          "format": "uri",
+          "description": "GitHub URL. By convention: https://github.com/RasaOS/<repo-name> (case-flexible per workspace lowercase convention; display form is RasaOS)."
+        },
+        "branch": {
+          "type": "string",
+          "default": "main"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Pinned tag if the Element is consumed at a fixed version."
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "Pinned commit SHA. 7–40 lowercase hex."
+        }
+      }
+    },
+
+    "tier": {
+      "type": "string",
+      "enum": ["Free", "Pro", "Enterprise"],
+      "description": "Distribution tier per canon Auth Service spec. Tier 0 (Clients) is NOT a valid value for Elements — Clients are not Elements (Spec §38)."
+    },
+
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$",
+        "description": "Dotted lowercase capability name (e.g. engineering.task-orchestration, canon.lock-sequence)."
+      }
+    },
+
+    "permissions": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Permission" },
+      "uniqueItems": true,
+      "description": "Runtime permissions the Element requires. Each in ns:verb form."
+    },
+
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "parent_kind": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["domain", "orchestrator"]
+          },
+          "uniqueItems": true,
+          "description": "module-kind only. Restricts mountable parents. Default: both."
+        },
+        "elements": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ElementRequirement" },
+          "description": "Other Elements this Element pulls in (recipe/tenant composition; orchestrator/domain dependencies)."
+        }
+      }
+    },
+
+    "provides": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "v1.2+ (SA-008). Engine support declaration.",
+      "properties": {
+        "engines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "uniqueItems": true,
+          "description": "Engine names this Element supports (e.g. [\"claude\", \"codex\"]). Absence means engine-agnostic."
+        },
+        "default_engine": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "description": "Preferred engine when caller doesn't specify. MUST be a member of `engines` if both set (enforced by validator)."
+        }
+      }
+    },
+
+    "accepts_attachments": {
+      "type": "boolean",
+      "description": "v1.0+ (SA-003). Whether this Element's skills accept file attachments in the request."
+    },
+
+    "rasa": {
+      "type": "object",
+      "description": "RasaOS-specific extension namespace. Open shape — Element authors put non-contract metadata here (namespace, shape_pattern, role, conforms_to, bin_tools, note, etc.). The validator does NOT constrain this object; consumers should treat unknown fields as opaque."
+    },
+
+    "element": {
+      "$ref": "#/$defs/InstallSection",
+      "description": "Files mirrored into install targets per ELEMENT_CONTRACT §7. Applied by `bin/init` according to each file's policy."
+    },
+
+    "seed": {
+      "$ref": "#/$defs/InstallSection",
+      "description": "One-time templates copied at install. Same shape as `element`. Typical policies: skip-if-exists, init-only-with-sha."
+    },
+
+    "scaffold": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "directories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Empty directories created at install with a .gitkeep."
+        }
+      }
+    },
+
+    "tenant": {
+      "type": "object",
+      "description": "tenant-kind only (v1.3+ SA-018). Tenant-specific metadata.",
+      "additionalProperties": true,
+      "properties": {
+        "purpose": { "type": "string" },
+        "deployment_target": { "type": "string" },
+        "owner": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    }
+  },
+
+  "allOf": [
+    {
+      "description": "Cross-field rule: provides.default_engine MUST be a member of provides.engines if both are present.",
+      "if": {
+        "type": "object",
+        "required": ["provides"],
+        "properties": {
+          "provides": {
+            "type": "object",
+            "required": ["engines", "default_engine"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "provides": {
+            "properties": {
+              "default_engine": {
+                "$comment": "Enforced programmatically in bin/validate — JSON Schema can't reference another sibling array's contents without $data extension."
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "tenant-kind Elements have no content/ or seed/ per ELEMENT_CONTRACT §2 (deployment surface only). The `element` and `seed` fields are typically absent.",
+      "if": { "properties": { "kind": { "const": "tenant" } }, "required": ["kind"] },
+      "then": {
+        "$comment": "Soft expectation: tenant kind typically lacks `element` and `seed`. Not strictly forbidden — first-party canon-author tenant (rasa.tenant.rasaos) is the example. Validator emits a warning, not an error."
+      }
+    },
+    {
+      "description": "module-kind MAY declare requires.parent_kind; other kinds MUST NOT (parent_kind is meaningless except for modules being mounted).",
+      "if": {
+        "not": { "properties": { "kind": { "const": "module" } }, "required": ["kind"] }
+      },
+      "then": {
+        "properties": {
+          "requires": {
+            "not": { "required": ["parent_kind"] }
+          }
+        }
+      }
+    }
+  ],
+
+  "$defs": {
+    "SemVer": {
+      "type": "string",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$",
+      "description": "Semantic Versioning 2.0.0 (semver.org). MAJOR.MINOR.PATCH with optional -PRERELEASE and +BUILD."
+    },
+
+    "ElementName": {
+      "type": "string",
+      "description": "Three valid forms (ELEMENT_CONTRACT §3 v1.3+): (a) first-party rasa.<kind>.<identifier>; (b) singleton exactly rasa.core or rasa.kernel; (c) customer tenant <publisher>.tenant.<identifier>.",
+      "anyOf": [
+        {
+          "description": "First-party form: rasa.<kind>.<identifier>",
+          "pattern": "^rasa\\.(domain|orchestrator|module|core|kernel|frontend|recipe|tenant)\\..+$"
+        },
+        {
+          "description": "Singleton exception (Spec §3): exactly rasa.core or rasa.kernel.",
+          "enum": ["rasa.core", "rasa.kernel"]
+        },
+        {
+          "description": "Customer-tenant publisher-prefixed form (v1.3+): <publisher>.tenant.<identifier>. Publisher is a lowercase DNS-like prefix.",
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*\\.tenant\\..+$"
+        }
+      ]
+    },
+
+    "ElementKind": {
+      "type": "string",
+      "enum": [
+        "domain",
+        "orchestrator",
+        "module",
+        "core",
+        "kernel",
+        "frontend",
+        "recipe",
+        "tenant"
+      ]
+    },
+
+    "Permission": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$",
+      "description": "ns:verb form. Known values include shell:exec, fs:write, fs:read, git:write, git:read, network:fetch, hooks:install, identity:bind. The pattern is permissive; consumers MAY add new namespaces."
+    },
+
+    "ElementRequirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/ElementName" },
+        "version": {
+          "type": "string",
+          "description": "Version constraint. Supports semver-style: exact (1.0.0), >= (>=0.41.0), ranges (>=1.0.0 <2.0.0), or 'latest'.",
+          "pattern": "^(latest|[><=~^]{0,2}\\d+\\.\\d+\\.\\d+(\\s+[><=~^]{1,2}\\d+\\.\\d+\\.\\d+)*)$"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Pinned git tag (alternative to version)."
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$",
+          "description": "Pinned commit SHA (alternative to version/tag)."
+        }
+      }
+    },
+
+    "InstallSection": {
+      "type": "object",
+      "description": "Wrapper for an install protocol section (element or seed). Contract-defined fields are 'description' and 'files'. Element authors MAY add free-form annotation fields (e.g. 'naming_convention', 'rationale', 'note') at this level — ELEMENT_CONTRACT §7 specifies the contract fields but does not forbid additional annotations. bin/validate emits a soft warning when annotation fields appear so authors can decide whether to relocate them under `rasa.{}`.",
+      "additionalProperties": true,
+      "properties": {
+        "description": { "type": "string" },
+        "files": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/InstallFile" }
+        }
+      }
+    },
+
+    "InstallFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "policy"],
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "Source path relative to Element root. Trailing slash means directory."
+        },
+        "to": {
+          "type": "string",
+          "description": "Destination path relative to install target root."
+        },
+        "policy": { "$ref": "#/$defs/InstallPolicy" },
+        "note": { "type": "string" }
+      }
+    },
+
+    "InstallPolicy": {
+      "type": "string",
+      "enum": [
+        "directory-mirror",
+        "file-replace",
+        "opt-in",
+        "skip-if-exists",
+        "init-only-with-sha"
+      ],
+      "description": "ELEMENT_CONTRACT §7. Adding a new policy is a canon-level event (Spec §6 amendment). v1.x policies: directory-mirror (overlay), file-replace (overwrite single file), opt-in (registered but not installed), skip-if-exists (project-owned defaults), init-only-with-sha (substitute placeholders + skip if exists)."
+    }
+  }
+}

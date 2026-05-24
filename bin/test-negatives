@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""
+bin/test-negatives — Run every fixture in tests/negative/ and assert each
+one FAILS validation.
+
+The negative suite proves the schema actually catches what it claims —
+not just that valid Elements pass (that's bin/conformance).
+
+Exit:
+    0 if every negative fixture fails as expected;
+    1 if any fixture unexpectedly passes.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+SCHEMA_DIR = Path(__file__).resolve().parent.parent
+NEG_DIR = SCHEMA_DIR / "tests" / "negative"
+VALIDATE = SCHEMA_DIR / "bin" / "validate"
+
+
+def main():
+    if not NEG_DIR.is_dir():
+        print("ERROR: %s not found" % NEG_DIR, file=sys.stderr)
+        sys.exit(2)
+
+    fixtures = sorted(NEG_DIR.glob("*.json"))
+    if not fixtures:
+        print("ERROR: no fixtures in %s" % NEG_DIR, file=sys.stderr)
+        sys.exit(2)
+
+    venv_python = SCHEMA_DIR / ".venv" / "bin" / "python3"
+    python_exe = str(venv_python) if venv_python.is_file() else sys.executable
+
+    print("bin/test-negatives — %d fixtures expected to FAIL" % len(fixtures))
+    print("")
+
+    all_pass = True  # "pass" means each fixture failed as expected
+    for fx in fixtures:
+        result = subprocess.run(
+            [python_exe, str(VALIDATE), str(fx)],
+            capture_output=True, text=True,
+        )
+        # bin/validate exits 1 on failure, 0 on success.
+        # For a negative fixture, exit code 1 is the desired outcome.
+        if result.returncode == 1:
+            print("  ✓ %s — failed as expected" % fx.name)
+        else:
+            print("  ✗ %s — UNEXPECTEDLY PASSED (schema regression!)" % fx.name)
+            print("    stdout: %s" % result.stdout.strip())
+            all_pass = False
+
+    print("")
+    if all_pass:
+        print("OK: all %d negative fixtures failed as expected." % len(fixtures))
+        sys.exit(0)
+    else:
+        print("FAIL: at least one negative fixture passed unexpectedly. Schema regression.")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
