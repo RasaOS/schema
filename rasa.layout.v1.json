@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rasa-os.github.io/schema/rasa.layout.v1.json",
+  "title": "RasaOS Frontend Layout",
+  "description": "Canon doc 10 Appendix A (v1.0.0) screen/region layout document, expressed as JSON Schema draft-2020-12. Authored home: RasaOS/schema (public). Vendored into the kernel at contracts/layout/ and mirrored to core/src/canvas/layout-schema.json (re-sync: cp contracts/layout/rasa.layout.v1.json core/src/canvas/layout-schema.json). The component enum is the full frozen-18 library (doc 10 lock FE-002); deployment-time narrowing is the kernel component allowlist's concern (TASK-226), not the schema's.",
+  "type": "object",
+  "required": ["layout", "screen", "regions"],
+  "properties": {
+    "layout": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Layout contract version (SemVer)."
+    },
+    "screen": {
+      "type": "object",
+      "required": ["name", "title", "layout_grid"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "title": { "type": "string", "maxLength": 60 },
+        "theme": { "type": "string" },
+        "layout_grid": {
+          "enum": [
+            "full",
+            "sidebar-main",
+            "sidebar-main-rail",
+            "two-col",
+            "three-col",
+            "dashboard"
+          ]
+        },
+        "ai_rail_inherited": { "type": "boolean", "default": false },
+        "breakpoints": {
+          "type": "object",
+          "properties": {
+            "sm": { "type": "number" },
+            "md": { "type": "number" },
+            "lg": { "type": "number" }
+          }
+        }
+      }
+    },
+    "regions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "slot", "component"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "slot": { "type": "string" },
+          "component": {
+            "enum": [
+              "card-strip",
+              "inbox-list",
+              "matter-detail",
+              "doc-viewer",
+              "table",
+              "chart",
+              "kanban",
+              "timeline",
+              "kpi-tile",
+              "filter-bar",
+              "nav",
+              "modal",
+              "form",
+              "calendar-grid",
+              "media-viewer",
+              "code-block",
+              "ai-rail",
+              "map"
+            ]
+          },
+          "source": { "type": "string", "pattern": "^bus:/" },
+          "props": { "type": "object" }
+        }
+      }
+    }
+  }
+}
