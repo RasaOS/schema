@@ -71,7 +71,18 @@
             ]
           },
           "source": { "type": "string", "pattern": "^bus:/" },
-          "props": { "type": "object" }
+          "props": { "type": "object" },
+          "frame": {
+            "type": "object",
+            "description": "Optional absolute placement in canvas-local CSS px — origin (0,0) at the top-left of the canvas surface (canon SA-028). Regions with a frame render absolutely; regions without flow per layout_grid. Overlap is legal; z-order is document order.",
+            "required": ["x", "y", "w", "h"],
+            "properties": {
+              "x": { "type": "number", "minimum": 0, "maximum": 32768 },
+              "y": { "type": "number", "minimum": 0, "maximum": 32768 },
+              "w": { "type": "number", "minimum": 1, "maximum": 32768 },
+              "h": { "type": "number", "minimum": 1, "maximum": 32768 }
+            }
+          }
         }
       }
     }
