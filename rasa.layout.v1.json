@@ -49,6 +49,7 @@
           "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
           "slot": { "type": "string" },
           "component": {
+            "description": "Doc 10 §4 component library. The first 18 are the v1.0.0 frozen set (lock FE-002); markdown-block / button-row / card-list are the canvas-motivated v1.1 additions (canon DOC-10-edit-canvas-components, review approved 2026-07-02; doc 10 absorption pending).",
             "enum": [
               "card-strip",
               "inbox-list",
@@ -67,7 +68,10 @@
               "media-viewer",
               "code-block",
               "ai-rail",
-              "map"
+              "map",
+              "markdown-block",
+              "button-row",
+              "card-list"
             ]
           },
           "source": { "type": "string", "pattern": "^bus:/" },
