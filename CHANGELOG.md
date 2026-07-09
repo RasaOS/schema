@@ -10,6 +10,12 @@ sequence (`bin/lock-sequence`).
 
 ---
 
+## 0.2.0 — 2026-07-09
+
+### Removed the `orchestrator` kind (canon SA-023)
+
+- `orchestrator` dropped from the `ElementKind` enum and the `ElementName` regex; `parent_kind` enum → `[domain, tenant]`; relaxed the tenant install-machinery rule (the tenant is now the orchestrator). Breaking for elements still declaring `kind: orchestrator` (all folded).
+
 ## [0.1.0] · 2026-05-24 · INITIAL
 
 **First release. canon-as-JSON-Schema, derived from canon v1.3.0.**
