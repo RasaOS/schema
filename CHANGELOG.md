@@ -10,6 +10,12 @@ sequence (`bin/lock-sequence`).
 
 ---
 
+## 0.3.0 — 2026-07-12
+
+### Added `html-embed` to the layout schema (canon SA-027 / FE-002 v1.1)
+
+- `rasa.layout.v1.json`: `html-embed` joins the region `component` enum (now 22 — with the markdown-block / button-row / card-list additions) and gains a contract-enforced prop conditional (`props.html` ≤ 16384 chars, `props.height` 120–2000). Synced byte-for-byte to the kernel's enforced copy (`core/src/canvas/layout-schema.json`) — authoring home == vendored again. Additive; existing layouts unaffected. Absorbed into canon v1.4.0 (Spec Part X §56 + doc 10 v1.1 Appendix A).
+
 ## 0.2.0 — 2026-07-09
 
 ### Removed the `orchestrator` kind (canon SA-023)
