@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rasa-os.github.io/schema/pack.schema.v1.json",
+  "title": "pack.json — plugin pack manifest (v1)",
+  "description": "ELEMENT_CONTRACT §14 (v1.5+) and pack.json#connections[] (v1.6+). Required beside rasa.json for kind `plugin`; ignored by other kinds. Validator: bin/validate.",
+  "type": "object",
+  "required": ["pack_version"],
+  "properties": {
+    "pack_version": { "type": "string", "pattern": "^[0-9]+$" },
+    "cli": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "verbs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "scope", "output_version"],
+            "properties": {
+              "name": { "type": "string" },
+              "scope": { "enum": ["local", "fleet"] },
+              "output_version": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "path"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "requires": {}
+        }
+      }
+    },
+    "hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["permission"],
+        "anyOf": [{ "required": ["event"] }, { "required": ["events"] }],
+        "properties": {
+          "file": { "type": "string" },
+          "event": { "type": "string" },
+          "events": { "type": "array", "items": { "type": "string" } },
+          "permission": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$" }
+        }
+      }
+    },
+    "host_range": { "type": "string" },
+    "build": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": { "enum": ["claude-code", "kernel", "agents-md", "mcp"] },
+          "uniqueItems": true
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "provides", "type"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "provides": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["capability", "version", "operations"],
+              "properties": {
+                "capability": { "type": "string" },
+                "version": { "type": ["string", "integer"] },
+                "operations": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+              }
+            }
+          },
+          "type": { "enum": ["local", "mcp", "rest"] },
+          "placement": {
+            "type": "object",
+            "properties": {
+              "os": { "type": ["string", "array"] },
+              "data_on_node": { "type": "boolean" }
+            }
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["name"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "label": { "type": "string" },
+                    "required": { "type": "boolean" },
+                    "secret": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "setup": { "type": "array" },
+          "health": { "type": "string" },
+          "data_categories": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
