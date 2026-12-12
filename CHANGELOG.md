@@ -10,6 +10,17 @@ sequence (`bin/lock-sequence`).
 
 ---
 
+## 0.4.0 — 2026-12-11
+
+### `nature` (brain|code), three new kinds, and the corpus schema (canon SA-038)
+
+- `rasa.schema.v1.json`: new optional `nature` property (`brain` | `code`), pinned by kind — `core`, `domain`, `role`, `module`, `corpus`, `tenant` must be `brain`; `kernel`, `frontend`, `plugin`, `recipe` must be `code`. `ElementKind` adds `role`, `corpus`, `plugin` (ten kinds); `ElementName` regex follows; module `parent_kind` enum → `[domain, role, tenant]`.
+- New `rasa.corpus.v1.json` — a corpus Element's `corpus.json`: named stores of type `files` / `sqlite` / `postgres` / `vector`; external databases reached only by a named `connection` (upper-snake env name), never a URL or credential in the file.
+- `bin/validate` dispatches `corpus.json` to the corpus schema, warns when `nature` is absent, knows contract 1.4.0. `bin/test-negatives` recurses into subfolders.
+- Fixtures: 3 new `nature` negatives, 1 corpus negative, 1 corpus positive (10/10 negatives fail as expected).
+- Regression check against 106 live RasaOS manifests: 0 regressions; `plugin-connections` and `plugin-orchestration` become valid. Two were already invalid and still are: `orchestrator-soccer-club` (dead `orchestrator` kind) and `rasa-console` (no `$schema`).
+- Additive: `nature` is optional, so no existing manifest breaks.
+
 ## 0.3.0 — 2026-07-12
 
 ### Added `html-embed` to the layout schema (canon SA-027 / FE-002 v1.1)

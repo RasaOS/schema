@@ -26,7 +26,7 @@ def main():
         print("ERROR: %s not found" % NEG_DIR, file=sys.stderr)
         sys.exit(2)
 
-    fixtures = sorted(NEG_DIR.glob("*.json"))
+    fixtures = sorted(NEG_DIR.rglob("*.json"))  # incl. corpus/corpus.json (SA-038)
     if not fixtures:
         print("ERROR: no fixtures in %s" % NEG_DIR, file=sys.stderr)
         sys.exit(2)
