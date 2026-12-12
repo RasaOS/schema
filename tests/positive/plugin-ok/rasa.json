@@ -1,0 +1,1 @@
+{"$schema":"https://rasa-os.github.io/schema/rasa.schema.v1.json","contract_version":"1.5.0","name":"rasa.plugin.test","version":"0.1.0","kind":"plugin","permissions":["shell:exec","hooks:install"]}

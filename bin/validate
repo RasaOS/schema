@@ -53,6 +53,7 @@ except ImportError:
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = SCHEMA_DIR / "rasa.schema.v1.json"
+PACK_SCHEMA_PATH = SCHEMA_DIR / "pack.schema.v1.json"
 
 
 def load_schema():
@@ -84,6 +85,73 @@ def cross_field_checks(rasa, path):
             "(got name='%s')" % rasa.get("name")
         )
 
+    return errors
+
+
+def plugin_checks(rasa, path):
+    """ELEMENT_CONTRACT §13/§14/§14 connections[] for kind `plugin`. Returns errors."""
+    errors = []
+    if rasa.get("kind") != "plugin":
+        return errors
+
+    cv = rasa.get("contract_version", "")
+    try:
+        parts = tuple(int(x) for x in cv.split("-")[0].split("+")[0].split("."))
+    except ValueError:
+        parts = (0, 0, 0)
+    if parts < (1, 5, 0):
+        errors.append("kind 'plugin' requires contract_version >= 1.5.0 (got '%s')" % cv)
+
+    pack_path = Path(path).parent / "pack.json"
+    pack = None
+    if not pack_path.is_file():
+        errors.append("kind 'plugin' requires pack.json beside rasa.json (§4, §14)")
+    else:
+        try:
+            with open(pack_path) as f:
+                pack = json.load(f)
+        except json.JSONDecodeError as e:
+            errors.append("pack.json is invalid JSON — %s" % e)
+    if pack is not None:
+        with open(PACK_SCHEMA_PATH) as f:
+            pack_schema = json.load(f)
+        for err in sorted(Draft202012Validator(pack_schema).iter_errors(pack),
+                          key=lambda e: list(map(str, e.absolute_path))):
+            loc = "/".join(str(p) for p in err.absolute_path) or "(root)"
+            errors.append("pack.json [%s]: %s" % (loc, err.message))
+
+    # §13.1: executables must be declared. Hook -> hooks:install, CLI -> shell:exec.
+    perms = set(rasa.get("permissions", []))
+    if pack:
+        if pack.get("hooks") and "hooks:install" not in perms:
+            errors.append("§13.1: pack.json declares hooks but permissions lacks 'hooks:install'")
+        if pack.get("cli") and "shell:exec" not in perms:
+            errors.append("§13.1: pack.json declares a cli but permissions lacks 'shell:exec'")
+        for h in pack.get("hooks") or []:
+            if isinstance(h, dict) and h.get("permission") and h["permission"] not in perms:
+                errors.append("§14: hook permission '%s' is not listed in rasa.json#permissions" % h["permission"])
+        # §14 connections[]: names unique, secret fields hold names (no value), health op exists
+        conns = pack.get("connections") or []
+        names = [c.get("name") for c in conns if isinstance(c, dict)]
+        for n in set(names):
+            if names.count(n) > 1:
+                errors.append("§14 connections[]: duplicate name '%s'" % n)
+        for c in conns:
+            if not isinstance(c, dict):
+                continue
+            ops = {o for pv in c.get("provides", []) if isinstance(pv, dict) for o in pv.get("operations", [])}
+            if c.get("health") and c["health"] not in ops:
+                errors.append("§14 connections[%s]: health '%s' is not among provided operations"
+                              % (c.get("name"), c["health"]))
+            for fld in (c.get("config") or {}).get("fields", []):
+                if isinstance(fld, dict) and fld.get("secret") and "value" in fld:
+                    errors.append("§14 connections[%s]: secret field '%s' carries a value; "
+                                  "a secret field holds a vault secret name only" % (c.get("name"), fld.get("name")))
+        if conns and not any(
+            isinstance(r, dict) and r.get("name") == "rasa.plugin.connections"
+            for r in rasa.get("requires", {}).get("elements", [])
+        ) and rasa.get("name") != "rasa.plugin.connections":
+            errors.append("§14: a plugin with connections[] must list rasa.plugin.connections in requires.elements[]")
     return errors
 
 
@@ -125,7 +193,7 @@ def soft_warnings(rasa, path):
     # contract_version sanity
     cv = rasa.get("contract_version")
     if cv:
-        known = {"1.0.0", "1.1.0", "1.2.0", "1.3.0"}
+        known = {"1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.5.0", "1.6.0"}
         if cv not in known:
             warnings.append(
                 "contract_version '%s' not in known set %s "
@@ -160,7 +228,7 @@ def validate_one(path, schema):
 
     validator = Draft202012Validator(schema)
     errors = sorted(validator.iter_errors(rasa), key=lambda e: e.absolute_path)
-    cross_errs = cross_field_checks(rasa, path)
+    cross_errs = cross_field_checks(rasa, path) + plugin_checks(rasa, path)
     warns = soft_warnings(rasa, path)
 
     if errors:

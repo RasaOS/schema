@@ -10,6 +10,15 @@ sequence (`bin/lock-sequence`).
 
 ---
 
+## 0.4.0 — 2026-12-11
+
+### Contract v1.5.0 / v1.6.0: the `plugin` kind, `pack.json`, `connections[]`
+
+- `rasa.schema.v1.json`: `plugin` joins the `kind` enum and the `ElementName` regex; the regex also admits `orchestrator` again (ELEMENT_CONTRACT §3 lists it; the kind enum still omits it, per 0.2.0 / SA-023).
+- New `pack.schema.v1.json` (§14, plus `connections[]` from v1.6): validated by `bin/validate` for `kind: plugin`.
+- `bin/validate` plugin checks: `contract_version` >= 1.5.0, `pack.json` present and valid, §13.1 permissions declared (hooks need `hooks:install`, a CLI needs `shell:exec`), unique connection names, `health` is a provided operation, secret fields hold names only, connections need `rasa.plugin.connections` in `requires.elements[]`.
+- Fixtures: `tests/positive/plugin-ok`, `tests/negative/plugin-*`; `bin/test-negatives` also reads `<dir>/rasa.json` fixtures. Known contract versions extend to 1.6.0.
+
 ## 0.3.0 — 2026-07-12
 
 ### Added `html-embed` to the layout schema (canon SA-027 / FE-002 v1.1)

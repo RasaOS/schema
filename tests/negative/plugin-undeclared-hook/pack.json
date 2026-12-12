@@ -1,0 +1,1 @@
+{"pack_version":"1","cli":{"name":"t","verbs":[{"name":"x","scope":"local","output_version":1}]},"hooks":[{"file":"h.sh","event":"Stop","permission":"hooks:install"}],"build":{"targets":["claude-code"]}}

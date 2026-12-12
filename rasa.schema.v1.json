@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rasa-os.github.io/schema/rasa.schema.v1.json",
   "title": "rasa.json — Connection Contract (v1)",
-  "description": "Machine-readable schema for the RasaOS Connection Contract. Derived from canon Spec §6 + ELEMENT_CONTRACT.md. Every Element's rasa.json MUST validate against this schema. Schema version v1 spans Element Contract versions 1.0.0–1.4.0. As of canon v1.4.0 the `orchestrator` kind is FOLDED INTO `tenant` — the tenant IS the orchestrator, with rasa.tenant.core installed as its brain — so `orchestrator` was removed from the kind enum and the name regex (a breaking change for elements still declaring kind:orchestrator, which are pending migration). Modules now mount into a tenant or a domain. Validator: schema/bin/validate (Python, uses jsonschema). Reference URL: https://rasa-os.github.io/schema/rasa.schema.v1.json — pinned in every Element's rasa.json#$schema field.",
+  "description": "Machine-readable schema for the RasaOS Connection Contract. Derived from canon Spec §6 + ELEMENT_CONTRACT.md. Every Element's rasa.json MUST validate against this schema. Schema version v1 spans Element Contract versions 1.0.0–1.6.0 (1.5.0 adds the `plugin` kind; see bin/validate for the §13/§14 checks and pack.schema.v1.json for pack.json). As of canon v1.4.0 the `orchestrator` kind is FOLDED INTO `tenant` — the tenant IS the orchestrator, with rasa.tenant.core installed as its brain — so `orchestrator` was removed from the kind enum and the name regex (a breaking change for elements still declaring kind:orchestrator, which are pending migration). Modules now mount into a tenant or a domain. Validator: schema/bin/validate (Python, uses jsonschema). Reference URL: https://rasa-os.github.io/schema/rasa.schema.v1.json — pinned in every Element's rasa.json#$schema field.",
 
   "type": "object",
   "required": ["$schema", "contract_version", "name", "version", "kind"],
@@ -32,7 +32,7 @@
 
     "kind": {
       "$ref": "#/$defs/ElementKind",
-      "description": "One of 7 (canon v1.4+; the former `orchestrator` kind was folded into `tenant`). Adding or removing a kind is a canon-level event (re-opens Lock L-003)."
+      "description": "One of 8: the 7 of canon v1.4 plus `plugin` (v1.5+). The former `orchestrator` kind was folded into `tenant` and stays out of this enum; the name pattern still admits it (ELEMENT_CONTRACT §3). Adding or removing a kind is a canon-level event (re-opens Lock L-003)."
     },
 
     "aliases": {
@@ -238,11 +238,11 @@
 
     "ElementName": {
       "type": "string",
-      "description": "Three valid forms (ELEMENT_CONTRACT §3, v1.4): (a) first-party rasa.<kind>.<identifier> where kind ∈ {domain, module, core, kernel, frontend, recipe, tenant}; (b) singleton exactly rasa.core or rasa.kernel; (c) customer tenant <publisher>.tenant.<identifier>. The former `orchestrator` kind was folded into `tenant` in v1.4.",
+      "description": "Three valid forms (ELEMENT_CONTRACT §3, v1.4): (a) first-party rasa.<kind>.<identifier> where kind ∈ {domain, orchestrator, module, core, kernel, frontend, recipe, tenant, plugin}; (b) singleton exactly rasa.core or rasa.kernel; (c) customer tenant <publisher>.tenant.<identifier>. The former `orchestrator` kind was folded into `tenant` in v1.4.",
       "anyOf": [
         {
           "description": "First-party form: rasa.<kind>.<identifier>",
-          "pattern": "^rasa\\.(domain|module|core|kernel|frontend|recipe|tenant)\\..+$"
+          "pattern": "^rasa\\.(domain|orchestrator|module|core|kernel|frontend|recipe|tenant|plugin)\\..+$"
         },
         {
           "description": "Singleton exception (Spec §3): exactly rasa.core or rasa.kernel.",
@@ -264,7 +264,8 @@
         "kernel",
         "frontend",
         "recipe",
-        "tenant"
+        "tenant",
+        "plugin"
       ]
     },
 
