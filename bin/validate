@@ -53,6 +53,7 @@ except ImportError:
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent
 SCHEMA_PATH = SCHEMA_DIR / "rasa.schema.v1.json"
+CORPUS_SCHEMA_PATH = SCHEMA_DIR / "rasa.corpus.v1.json"   # canon SA-038 CO-003; chosen when the file is named corpus.json
 
 
 def load_schema():
@@ -122,10 +123,17 @@ def soft_warnings(rasa, path):
                     % (section_name, ", ".join(sorted(extras)))
                 )
 
+    # nature (canon SA-038): optional at 1.4, required from 1.5
+    if "nature" not in rasa:
+        warnings.append(
+            "no 'nature' field — declare \"brain\" or \"code\" (canon SA-038; "
+            "required from contract 1.5)"
+        )
+
     # contract_version sanity
     cv = rasa.get("contract_version")
     if cv:
-        known = {"1.0.0", "1.1.0", "1.2.0", "1.3.0"}
+        known = {"1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0"}
         if cv not in known:
             warnings.append(
                 "contract_version '%s' not in known set %s "
@@ -158,10 +166,15 @@ def validate_one(path, schema):
         print("  FAIL: invalid JSON — %s" % e)
         return False
 
+    if Path(path).name == "corpus.json":
+        with open(CORPUS_SCHEMA_PATH) as f:
+            schema = json.load(f)
+        cross_errs, warns = [], []
+    else:
+        cross_errs = cross_field_checks(rasa, path)
+        warns = soft_warnings(rasa, path)
     validator = Draft202012Validator(schema)
     errors = sorted(validator.iter_errors(rasa), key=lambda e: e.absolute_path)
-    cross_errs = cross_field_checks(rasa, path)
-    warns = soft_warnings(rasa, path)
 
     if errors:
         for err in errors:
@@ -187,7 +200,7 @@ def main():
         if cwd_manifest.is_file():
             args = [str(cwd_manifest)]
         else:
-            print("usage: bin/validate <path/to/rasa.json>...", file=sys.stderr)
+            print("usage: bin/validate <path/to/rasa.json | corpus.json>...", file=sys.stderr)
             sys.exit(2)
 
     schema = load_schema()

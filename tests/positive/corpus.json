@@ -1,0 +1,11 @@
+{
+  "name": "proverbs",
+  "description": "The Proverbs Atlas: verified global sites and the analytical reports.",
+  "entry_id": "{store}/{slug}",
+  "provenance": "First-party research, Chazz Romeo.",
+  "stores": [
+    { "id": "sites", "type": "files", "path": "data/sites/", "description": "One stamped record per verified site." },
+    { "id": "atlas", "type": "sqlite", "path": "data/atlas.db", "description": "Sites and layers, queryable.", "schema": "data/schema.sql" },
+    { "id": "live", "type": "postgres", "connection": "PROVERBS_DB_URL", "access": "write", "description": "Hosted working database." }
+  ]
+}

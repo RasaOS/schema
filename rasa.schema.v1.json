@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rasa-os.github.io/schema/rasa.schema.v1.json",
   "title": "rasa.json — Connection Contract (v1)",
-  "description": "Machine-readable schema for the RasaOS Connection Contract. Derived from canon Spec §6 + ELEMENT_CONTRACT.md. Every Element's rasa.json MUST validate against this schema. Schema version v1 spans Element Contract versions 1.0.0–1.4.0. As of canon v1.4.0 the `orchestrator` kind is FOLDED INTO `tenant` — the tenant IS the orchestrator, with rasa.tenant.core installed as its brain — so `orchestrator` was removed from the kind enum and the name regex (a breaking change for elements still declaring kind:orchestrator, which are pending migration). Modules now mount into a tenant or a domain. Validator: schema/bin/validate (Python, uses jsonschema). Reference URL: https://rasa-os.github.io/schema/rasa.schema.v1.json — pinned in every Element's rasa.json#$schema field.",
+  "description": "Machine-readable schema for the RasaOS Connection Contract. Derived from canon Spec §6 + ELEMENT_CONTRACT.md. Every Element's rasa.json MUST validate against this schema. Schema version v1 spans Element Contract versions 1.0.0–1.4.0. As of canon v1.4.0 the `orchestrator` kind is FOLDED INTO `tenant` — the tenant IS the orchestrator, with rasa.tenant.core installed as its brain — so `orchestrator` was removed from the kind enum and the name regex (a breaking change for elements still declaring kind:orchestrator, which are pending migration). Modules now mount into a tenant, a domain or (SA-038) a role. SA-038 adds the role, corpus and plugin kinds and the `nature` field (brain | code), fixed by kind. Validator: schema/bin/validate (Python, uses jsonschema). Reference URL: https://rasa-os.github.io/schema/rasa.schema.v1.json — pinned in every Element's rasa.json#$schema field.",
 
   "type": "object",
   "required": ["$schema", "contract_version", "name", "version", "kind"],
@@ -32,7 +32,13 @@
 
     "kind": {
       "$ref": "#/$defs/ElementKind",
-      "description": "One of 7 (canon v1.4+; the former `orchestrator` kind was folded into `tenant`). Adding or removing a kind is a canon-level event (re-opens Lock L-003)."
+      "description": "One of 10 (canon v1.4+ SA-038: role, corpus and plugin added; the former `orchestrator` kind was folded into `tenant` by SA-023). Adding or removing a kind is a canon-level event (re-opens Lock L-003)."
+    },
+
+    "nature": {
+      "type": "string",
+      "enum": ["brain", "code"],
+      "description": "Canon SA-038. brain = files an agent reads and follows (markdown plus scripts/functions the agent or a hook invokes; nothing runs as a service). code = software that runs outside the agent. Fixed by kind: core, domain, role, module, corpus and tenant are brain; kernel, frontend, plugin and recipe are code. Optional at contract 1.4 (checked against kind when present); required from 1.5."
     },
 
     "aliases": {
@@ -101,10 +107,10 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["domain", "tenant"]
+            "enum": ["domain", "role", "tenant"]
           },
           "uniqueItems": true,
-          "description": "module-kind only. Which parents this module may mount into. Default: both — a module mounts into a tenant or a domain (canon v1.4+)."
+          "description": "module-kind only. Which parents this module may mount into. Default: all three — a module mounts into a domain, a role or a tenant (canon v1.4+ SA-038)."
         },
         "elements": {
           "type": "array",
@@ -215,6 +221,16 @@
       }
     },
     {
+      "description": "SA-038: brain kinds have nature brain.",
+      "if": { "properties": { "kind": { "enum": ["core", "domain", "role", "module", "corpus", "tenant"] } }, "required": ["kind"] },
+      "then": { "properties": { "nature": { "const": "brain" } } }
+    },
+    {
+      "description": "SA-038: code kinds have nature code.",
+      "if": { "properties": { "kind": { "enum": ["kernel", "frontend", "plugin", "recipe"] } }, "required": ["kind"] },
+      "then": { "properties": { "nature": { "const": "code" } } }
+    },
+    {
       "description": "module-kind MAY declare requires.parent_kind; other kinds MUST NOT (parent_kind is meaningless except for modules being mounted).",
       "if": {
         "not": { "properties": { "kind": { "const": "module" } }, "required": ["kind"] }
@@ -238,11 +254,11 @@
 
     "ElementName": {
       "type": "string",
-      "description": "Three valid forms (ELEMENT_CONTRACT §3, v1.4): (a) first-party rasa.<kind>.<identifier> where kind ∈ {domain, module, core, kernel, frontend, recipe, tenant}; (b) singleton exactly rasa.core or rasa.kernel; (c) customer tenant <publisher>.tenant.<identifier>. The former `orchestrator` kind was folded into `tenant` in v1.4.",
+      "description": "Three valid forms (ELEMENT_CONTRACT §3, v1.4): (a) first-party rasa.<kind>.<identifier> where kind ∈ {domain, role, module, corpus, core, kernel, frontend, plugin, recipe, tenant}; (b) singleton exactly rasa.core or rasa.kernel; (c) customer tenant <publisher>.tenant.<identifier>. The former `orchestrator` kind was folded into `tenant` in v1.4.",
       "anyOf": [
         {
           "description": "First-party form: rasa.<kind>.<identifier>",
-          "pattern": "^rasa\\.(domain|module|core|kernel|frontend|recipe|tenant)\\..+$"
+          "pattern": "^rasa\\.(domain|role|module|corpus|core|kernel|frontend|plugin|recipe|tenant)\\..+$"
         },
         {
           "description": "Singleton exception (Spec §3): exactly rasa.core or rasa.kernel.",
@@ -259,10 +275,13 @@
       "type": "string",
       "enum": [
         "domain",
+        "role",
         "module",
+        "corpus",
         "core",
         "kernel",
         "frontend",
+        "plugin",
         "recipe",
         "tenant"
       ]

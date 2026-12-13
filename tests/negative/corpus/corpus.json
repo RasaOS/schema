@@ -1,0 +1,6 @@
+{
+  "name": "bad",
+  "stores": [
+    { "id": "live", "type": "postgres", "connection": "postgres://user:pass@host/db", "description": "Literal credential: must be refused." }
+  ]
+}

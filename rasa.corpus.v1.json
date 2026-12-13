@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rasa-os.github.io/schema/rasa.corpus.v1.json",
+  "title": "corpus.json — a RasaOS corpus's stores (v1)",
+  "description": "Canon SA-038 CO-003 (ELEMENT_CONTRACT §6a). Declares where a corpus's data lives and how brains reach it. Sits at the root of a corpus Element, or at .rasa/local/corpora/<name>/corpus.json for a project-local corpus. Validator: schema/bin/validate (dispatches on the filename corpus.json).",
+  "type": "object",
+  "required": ["name", "stores"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "kebab-case; equals the corpus folder / the identifier in rasa.corpus.<name>." },
+    "description": { "type": "string" },
+    "entry_id": { "type": "string", "description": "The id pattern brains cite as corpus:<name>/<entry-id>, e.g. \"{store}/{slug}\" or \"site-{n}\"." },
+    "provenance": { "type": "string", "description": "Where the data comes from and who owns it." },
+    "stores": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/Store" }
+    }
+  },
+  "$defs": {
+    "Store": {
+      "type": "object",
+      "required": ["id", "type", "description"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+        "type": { "enum": ["files", "sqlite", "postgres", "vector"] },
+        "path": { "type": "string", "description": "Inside the corpus (files: a folder; sqlite: the .db file, or omitted when built from schema)." },
+        "connection": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "description": "The NAME of a secret/env var holding the connection string. Never a literal URL or credential." },
+        "access": { "enum": ["read", "write"], "default": "read" },
+        "description": { "type": "string", "minLength": 10 },
+        "schema": { "type": "string", "description": "A schema file or migrations folder inside the corpus." }
+      },
+      "allOf": [
+        {
+          "description": "files and sqlite stores live in the corpus: path, no connection.",
+          "if": { "properties": { "type": { "enum": ["files", "sqlite"] } } },
+          "then": { "not": { "required": ["connection"] }, "anyOf": [ { "required": ["path"] }, { "required": ["schema"] } ] }
+        },
+        {
+          "description": "postgres is external: a named connection, never copied.",
+          "if": { "properties": { "type": { "const": "postgres" } } },
+          "then": { "required": ["connection"], "not": { "required": ["path"] } }
+        },
+        {
+          "description": "vector: either a path (local index) or a connection (hosted), not both.",
+          "if": { "properties": { "type": { "const": "vector" } } },
+          "then": { "oneOf": [ { "required": ["path"] }, { "required": ["connection"] } ] }
+        }
+      ]
+    }
+  }
+}
